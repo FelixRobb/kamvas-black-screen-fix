@@ -38,14 +38,25 @@ Reported to Apple as FB25918461.
 
 ## The fix
 
-Run on the affected Mac while logged in as the affected user:
+Nothing needs to be installed; the script uses only tools built into macOS. Log in as
+the affected user, plug in the display, and open Terminal (Applications → Utilities).
+
+**Quickest way:** paste this into Terminal and press Return. It downloads the script
+and runs it.
 
 ```sh
-zsh fix-kamvas.command --check   # report only, changes nothing
-zsh fix-kamvas.command           # fix
+curl -fsSL https://raw.githubusercontent.com/FelixRobb/kamvas-black-screen-fix/main/fix-kamvas.command -o /tmp/fix-kamvas.command && zsh /tmp/fix-kamvas.command
 ```
 
-The script:
+**Or from a download:** click **Code → Download ZIP** on this page and unzip it. In
+Terminal, type `zsh ` (with a space), drag `fix-kamvas.command` from the folder into
+the Terminal window, and press Return. Running it this way avoids macOS blocking a
+downloaded script that's opened by double-clicking.
+
+Add `--check` at the end of either command to only report whether the Mac is affected,
+without changing anything.
+
+Then follow the prompts. The script:
 
 1. Reads both settings files and counts the `IndependentOutput` flags. If there are
    none, it stops.
@@ -73,7 +84,7 @@ it, extend the desktop and move the window there.
 | Path | What it is |
 | --- | --- |
 | `fix-kamvas.command` | The fix script described above |
-| `tools/kamvas-independent-fix.py` | Diagnostic tool that lists displays as WindowServer sees them and can switch independent output off for the current session through a private SkyLight call |
+| `tools/kamvas-independent-fix.py` | Diagnostic tool that lists displays as WindowServer sees them and can switch independent output off for the current session through a private SkyLight call. Not needed for the fix. Needs `python3` from Apple's developer tools (`xcode-select --install`) |
 | `docs/Kamvas black screen fix.docx` | Full write-up of the diagnosis and how the script works |
 
 ## Related reports

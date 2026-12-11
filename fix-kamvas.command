@@ -22,25 +22,18 @@ BACKUP="$HOME/kamvas-fix-backup-$(date +%Y%m%d-%H%M%S)"
 
 count_flags() { grep -c IndependentOutput "$1" || true; }
 
-# Removes every IndependentOutput key, wherever it sits in the file.
+# Removes every IndependentOutput key and the true/false value on the line after
+# it, wherever it sits in the file. The file must already be XML, where plutil puts
+# each key and value on its own line. Uses awk rather than python3, which on a Mac
+# without the developer tools only prompts to install them.
 strip_flags() {
-  /usr/bin/python3 - "$1" <<'PY'
-import plistlib, sys
-def scrub(node):
-    if isinstance(node, dict):
-        node.pop("IndependentOutput", None)
-        for value in node.values():
-            scrub(value)
-    elif isinstance(node, list):
-        for value in node:
-            scrub(value)
-path = sys.argv[1]
-with open(path, "rb") as fh:
-    data = plistlib.load(fh)
-scrub(data)
-with open(path, "wb") as fh:
-    plistlib.dump(data, fh, fmt=plistlib.FMT_XML)
-PY
+  awk '
+    /<key>IndependentOutput<\/key>/ { skip = 1; next }
+    skip { skip = 0; if ($0 ~ /^[[:space:]]*<(true|false)\/>[[:space:]]*$/) next }
+    { print }
+  ' "$1" > "$1.tmp"
+  plutil -lint -s "$1.tmp"
+  mv "$1.tmp" "$1"
 }
 
 # Runs a script file as root. Administrators are asked in the terminal.
@@ -101,6 +94,8 @@ sleep 2
 # Re-export after unplugging, because unplugging makes WindowServer save again.
 defaults export "$SYS_DOMAIN" "$WORK/system.plist" 2>/dev/null || true
 defaults -currentHost export "$USER_DOMAIN" "$WORK/user.plist" 2>/dev/null || true
+plutil -convert xml1 "$WORK/system.plist" 2>/dev/null || true
+plutil -convert xml1 "$WORK/user.plist" 2>/dev/null || true
 
 [[ -s "$WORK/system.plist" ]] && strip_flags "$WORK/system.plist"
 [[ -s "$WORK/user.plist" ]] && strip_flags "$WORK/user.plist"
